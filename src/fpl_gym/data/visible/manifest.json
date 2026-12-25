@@ -1,0 +1,50 @@
+{
+  "inputs": [
+    {
+      "file": "input-1.json",
+      "id": "input-1",
+      "sha256": "8f550d1dbabc108b2b0fd0b04e3ef71891116e325ed62bf79f2ae1f7100718c1"
+    },
+    {
+      "file": "input-2.json",
+      "id": "input-2",
+      "sha256": "9615572c514ca96f8258bab265d10852fb3b8fbf5d04dc7df2a064f5952903cb"
+    },
+    {
+      "file": "input-3.json",
+      "id": "input-3",
+      "sha256": "138bd7f9760a8666285d19a96846ce432dfef53cb334c2a4a5989f89f7d0feba"
+    },
+    {
+      "file": "input-4.json",
+      "id": "input-4",
+      "sha256": "199bf653ef858447773b4040a467ebcabcfa2dce7fcf3756cedd0916571250e5"
+    },
+    {
+      "file": "input-5.json",
+      "id": "input-5",
+      "sha256": "343a3996f93895bc1afab94734ca358c8b9d0527784ebfe5418828350b6bda06"
+    },
+    {
+      "file": "input-6.json",
+      "id": "input-6",
+      "sha256": "bc17f6d60f81672522605f0cc486533cac02d912ecaab3ae978874329e3980fe"
+    },
+    {
+      "file": "input-7.json",
+      "id": "input-7",
+      "sha256": "e968dae724bd62e4a165ba84f410cc561da6f8206f70cfb631b62e259ef22c97"
+    },
+    {
+      "file": "input-8.json",
+      "id": "input-8",
+      "sha256": "c48ab350f4ee8f402a3a3af79a539ca053bf62b21024fa17a7e22ace417b8519"
+    },
+    {
+      "file": "input-9.json",
+      "id": "input-9",
+      "sha256": "1c31bc46d3bb4c3bcf51560fc23c1f194263f3c9294598b58c5c0cc979589c44"
+    }
+  ],
+  "schema": "fpl-suite-visible/v1"
+}

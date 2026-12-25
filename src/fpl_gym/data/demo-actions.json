@@ -1,0 +1,112 @@
+{
+  "captain": {
+    "bench": [
+      "p02",
+      "p07",
+      "p12",
+      "p15"
+    ],
+    "captain": "p09",
+    "chip": null,
+    "starters": [
+      "p01",
+      "p03",
+      "p04",
+      "p05",
+      "p06",
+      "p08",
+      "p09",
+      "p10",
+      "p11",
+      "p13",
+      "p14"
+    ],
+    "transfers": [],
+    "vice": "p08"
+  },
+  "hold": {
+    "bench": [
+      "p02",
+      "p07",
+      "p12",
+      "p15"
+    ],
+    "captain": "p08",
+    "chip": null,
+    "starters": [
+      "p01",
+      "p03",
+      "p04",
+      "p05",
+      "p06",
+      "p08",
+      "p09",
+      "p10",
+      "p11",
+      "p13",
+      "p14"
+    ],
+    "transfers": [],
+    "vice": "p09"
+  },
+  "transfer": {
+    "bench": [
+      "p02",
+      "p07",
+      "p12",
+      "p15"
+    ],
+    "captain": "p16",
+    "chip": null,
+    "starters": [
+      "p01",
+      "p03",
+      "p04",
+      "p05",
+      "p06",
+      "p16",
+      "p09",
+      "p10",
+      "p11",
+      "p13",
+      "p14"
+    ],
+    "transfers": [
+      [
+        "p08",
+        "p16"
+      ]
+    ],
+    "vice": "p09"
+  },
+  "unaffordable": {
+    "bench": [
+      "p02",
+      "p07",
+      "p12",
+      "p15"
+    ],
+    "captain": "p17",
+    "chip": null,
+    "starters": [
+      "p01",
+      "p03",
+      "p04",
+      "p05",
+      "p06",
+      "p17",
+      "p09",
+      "p10",
+      "p11",
+      "p13",
+      "p14"
+    ],
+    "transfers": [
+      [
+        "p08",
+        "p17"
+      ]
+    ],
+    "vice": "p09"
+  }
+}

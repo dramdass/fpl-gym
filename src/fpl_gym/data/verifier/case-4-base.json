@@ -1,0 +1,127 @@
+{
+  "resolved_at": "2027-01-03T22:00:00+00:00",
+  "schema": "fpl-outcome/v1",
+  "scores": [
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p01",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p02",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p03",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p04",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p05",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p06",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p07",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p08",
+      "minutes": 90,
+      "points": 3
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p09",
+      "minutes": 90,
+      "points": 8
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p10",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p11",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p12",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p13",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p14",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p15",
+      "minutes": 90,
+      "points": 2
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p16",
+      "minutes": 90,
+      "points": 10
+    },
+    {
+      "appeared": true,
+      "carded": false,
+      "id": "p17",
+      "minutes": 90,
+      "points": 12
+    }
+  ],
+  "synthetic": true,
+  "visible_sha256": "199bf653ef858447773b4040a467ebcabcfa2dce7fcf3756cedd0916571250e5"
+}

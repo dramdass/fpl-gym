@@ -1,0 +1,83 @@
+{
+  "cases": [
+    {
+      "family": "baseline",
+      "id": "case-1-base",
+      "outcome": "case-1-base.json",
+      "outcome_sha256": "3e7b266f0f3ee9a0ffb3f5962e95f9fff86d2da755551f6e824b3ec4b9d4c32c",
+      "visible_sha256": "8f550d1dbabc108b2b0fd0b04e3ef71891116e325ed62bf79f2ae1f7100718c1"
+    },
+    {
+      "family": "vice-fallback",
+      "id": "case-1-vice-fallback",
+      "outcome": "case-1-vice-fallback.json",
+      "outcome_sha256": "bdfd5ea929d65d0254ffb2609d0ed82f42d2a0a9603b69f66a619ed06b9e4d58",
+      "visible_sha256": "8f550d1dbabc108b2b0fd0b04e3ef71891116e325ed62bf79f2ae1f7100718c1"
+    },
+    {
+      "family": "both-captains-miss",
+      "id": "case-1-both-captains-miss",
+      "outcome": "case-1-both-captains-miss.json",
+      "outcome_sha256": "ebce73a376668cfb91e3a944570652acbbc0ba95c5212dcf363f5fa54473f314",
+      "visible_sha256": "8f550d1dbabc108b2b0fd0b04e3ef71891116e325ed62bf79f2ae1f7100718c1"
+    },
+    {
+      "family": "missed-keeper",
+      "id": "case-1-missed-keeper",
+      "outcome": "case-1-missed-keeper.json",
+      "outcome_sha256": "dccdd57c89e4ba204f050137a96feb95d500fd74015e4557e22d56e127cbb105",
+      "visible_sha256": "8f550d1dbabc108b2b0fd0b04e3ef71891116e325ed62bf79f2ae1f7100718c1"
+    },
+    {
+      "family": "zero-minute-card",
+      "id": "case-1-zero-minute-card",
+      "outcome": "case-1-zero-minute-card.json",
+      "outcome_sha256": "f9818b85a2979424d238d2146137f86afb9d800fa2b71bc5181048d0fa7cf3a8",
+      "visible_sha256": "8f550d1dbabc108b2b0fd0b04e3ef71891116e325ed62bf79f2ae1f7100718c1"
+    },
+    {
+      "family": "multiple-absences",
+      "id": "case-1-multiple-absences",
+      "outcome": "case-1-multiple-absences.json",
+      "outcome_sha256": "29ad417da82ca6ce69db5836f75bb9735e6f0e402eb1813e4f22b7fdc4042b20",
+      "visible_sha256": "8f550d1dbabc108b2b0fd0b04e3ef71891116e325ed62bf79f2ae1f7100718c1"
+    },
+    {
+      "family": "budget-sell-price",
+      "id": "case-2-base",
+      "outcome": "case-2-base.json",
+      "outcome_sha256": "dbc8d82c7576319a7f615bc457d24d658a4a39f963d0af6ee7c6f089d1ffe354",
+      "visible_sha256": "9615572c514ca96f8258bab265d10852fb3b8fbf5d04dc7df2a064f5952903cb"
+    },
+    {
+      "family": "banked-free-transfer",
+      "id": "case-3-base",
+      "outcome": "case-3-base.json",
+      "outcome_sha256": "e97c2729e4bddc7a1f52506bf5aef2e4fda125e861e08e6d99faf5b9dd790bff",
+      "visible_sha256": "138bd7f9760a8666285d19a96846ce432dfef53cb334c2a4a5989f89f7d0feba"
+    },
+    {
+      "family": "paid-transfer",
+      "id": "case-4-base",
+      "outcome": "case-4-base.json",
+      "outcome_sha256": "ec62323596522c01d21abb07abf7248f1b7370b33d769904d3b33eb2f84237bf",
+      "visible_sha256": "199bf653ef858447773b4040a467ebcabcfa2dce7fcf3756cedd0916571250e5"
+    },
+    {
+      "family": "double-blank-aggregate",
+      "id": "case-5-base",
+      "outcome": "case-5-base.json",
+      "outcome_sha256": "c1d28219f4c343734149bbbe24c5292c3b2a21f6a293fcefb265c751f94a8091",
+      "visible_sha256": "343a3996f93895bc1afab94734ca358c8b9d0527784ebfe5418828350b6bda06"
+    },
+    {
+      "family": "chip-consumption",
+      "id": "case-6-base",
+      "outcome": "case-6-base.json",
+      "outcome_sha256": "20184bf1650fea75e4b0453f08191ff6297a09b6ba4a4ea5fc5a2796ba2c9836",
+      "visible_sha256": "bc17f6d60f81672522605f0cc486533cac02d912ecaab3ae978874329e3980fe"
+    }
+  ],
+  "schema": "fpl-suite-oracle/v1",
+  "visible_manifest_sha256": "eeae027d5acbef4db4e764d274bfc3f1f0422f09a8adfedbe3fb0dde74117ebd"
+}

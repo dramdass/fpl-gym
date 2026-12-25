@@ -1,0 +1,30 @@
+{
+  "bench_commit": "6db598ab58759f66ee90fc7581a5cdb9be77e4f2",
+  "schema": "fpl-gym-fixtures/v1",
+  "sha256": {
+    "UPSTREAM-LICENSE": "dc8f3be9697f24f56399bc723a0f0471c09d4ff9d3f3ad8bc06255b8ade5ebfa",
+    "demo-actions.json": "614645a45fe0696711adf106da2ebcf3d217d8243e3d4b7396bb8d564168e307",
+    "verifier/case-1-base.json": "5960f9c9f81bd70b0778221e859393e1699dd6b79aba2295045082e42477e093",
+    "verifier/case-1-both-captains-miss.json": "79d9860430a0ec5558662ac662cde9e1e305cf482b08844baefd61ca3936ecc4",
+    "verifier/case-1-missed-keeper.json": "f83d58354aee59c7479575566ec503e953997796803c4deb16550ee88f2b0833",
+    "verifier/case-1-multiple-absences.json": "384f552f10f7db875d5d6a87b21d8855dbc9f21a9b0c6f5517610836d15cf255",
+    "verifier/case-1-vice-fallback.json": "09fb632db493a4cf753cba2fd6e80326c125134e01983f494487ad8ca76c4486",
+    "verifier/case-1-zero-minute-card.json": "3b53034462034db7f94bf778080961bdca801a8e3b2bab52906ecdaf4111409e",
+    "verifier/case-2-base.json": "66eda3f83d3adb1e7b71bca168279e34f7fcb31db5e0960703a33dca9171773b",
+    "verifier/case-3-base.json": "9cf02c4d0ad8d9eefcca55b23b7fbf421f7867edc9e47ceee1cc30cc33669432",
+    "verifier/case-4-base.json": "6fcf18bb674cc9a643706cd3149148ce27131f6d319084249eded5278ca66607",
+    "verifier/case-5-base.json": "2dc815e05a81442abfa27f4366ea73ee420299919782cd9dc16c98e2ad20f4a9",
+    "verifier/case-6-base.json": "d72c3eae1a73573032d3f343efd6a3eb3ab60caf0e155fe4fe739b80f2eca644",
+    "verifier/manifest.json": "7627b526f07b5fccf1c0349b19daf05d53e2fcca515c100d47350f5d4338493f",
+    "visible/input-1.json": "9b011069406467c3c7f554b7b1e9904c3dac44796474f0e74c1b4b21976a6617",
+    "visible/input-2.json": "9535f77c5f32a64a1a4163a0368a20e98d1ff7876a69fd47760397d58d7b3518",
+    "visible/input-3.json": "5bfb211e23cc04efc8df487bdcd39574c678dfc88703d69284d463fdd687b27d",
+    "visible/input-4.json": "c0099f49ce97b6fcac2aa983b9805d1e4dbab238ebdae0a9e3e3d3209d39b087",
+    "visible/input-5.json": "012b3b2fc17d2b711cc2a9f0054596a0a29ec11baa07d333d0a1e80d638386b7",
+    "visible/input-6.json": "60701413d14d1cd5ef8be0ecc87cc9dffa7d38535477185e69d87d9e817b6ecd",
+    "visible/input-7.json": "bf53709ec38c6be3e908d17f339a11a17a320356582693e55a2a36f9fd21f3c9",
+    "visible/input-8.json": "2d6bf7b43696610934fde50a3a1d21b12ea2d8dbd9e63ad2896168d451aeb04e",
+    "visible/input-9.json": "eebcefe267e870b8a1b86f35cb7ab09020fd62593c2535a7dc08ce21aeb55886",
+    "visible/manifest.json": "2d7f674bbe955da6d7a7ff90112d6354dcbc3558dc5358af0f729368d8e6fcb0"
+  }
+}

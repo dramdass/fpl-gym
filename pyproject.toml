@@ -1,0 +1,21 @@
+[project]
+name = "fpl-gym"
+version = "0.1.0"
+description = "Thin contextual fantasy-football decision episodes over pinned FPL Bench"
+license = "MIT"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["fpl-bench @ git+https://github.com/dramdass/fpl-bench.git@6db598ab58759f66ee90fc7581a5cdb9be77e4f2"]
+
+[project.scripts]
+fpl-gym = "fpl_gym.cli:main"
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fpl_gym"]

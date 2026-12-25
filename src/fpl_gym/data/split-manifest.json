@@ -1,0 +1,21 @@
+{
+  "bench_commit": "6db598ab58759f66ee90fc7581a5cdb9be77e4f2",
+  "oracle_manifest_sha256": "d641a61bc756ce392cf22fe9cc1c3822023273cd016aa93b2d0ca5e43b42fd99",
+  "schema": "fpl-gym-split/v1",
+  "splits": {
+    "demo": [
+      "8f550d1dbabc108b2b0fd0b04e3ef71891116e325ed62bf79f2ae1f7100718c1"
+    ],
+    "evaluation": [
+      "343a3996f93895bc1afab94734ca358c8b9d0527784ebfe5418828350b6bda06",
+      "bc17f6d60f81672522605f0cc486533cac02d912ecaab3ae978874329e3980fe"
+    ],
+    "train": [
+      "9615572c514ca96f8258bab265d10852fb3b8fbf5d04dc7df2a064f5952903cb",
+      "138bd7f9760a8666285d19a96846ce432dfef53cb334c2a4a5989f89f7d0feba",
+      "199bf653ef858447773b4040a467ebcabcfa2dce7fcf3756cedd0916571250e5"
+    ]
+  },
+  "synthetic": true,
+  "visible_manifest_sha256": "eeae027d5acbef4db4e764d274bfc3f1f0422f09a8adfedbe3fb0dde74117ebd"
+}

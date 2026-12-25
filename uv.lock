@@ -1,0 +1,19 @@
+version = 1
+revision = 3
+requires-python = ">=3.12"
+
+[[package]]
+name = "fpl-bench"
+version = "0.1.1"
+source = { git = "https://github.com/dramdass/fpl-bench.git?rev=6db598ab58759f66ee90fc7581a5cdb9be77e4f2#6db598ab58759f66ee90fc7581a5cdb9be77e4f2" }
+
+[[package]]
+name = "fpl-gym"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "fpl-bench" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "fpl-bench", git = "https://github.com/dramdass/fpl-bench.git?rev=6db598ab58759f66ee90fc7581a5cdb9be77e4f2" }]

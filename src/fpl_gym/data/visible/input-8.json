@@ -1,0 +1,257 @@
+{
+  "deadline": "2027-01-02T12:00:00+00:00",
+  "evidence": [
+    {
+      "kind": "rules",
+      "observed_at": "2027-01-02T10:00:00+00:00",
+      "sha256": "7bac952d5622f023f227d241c863db30e18b05592e92d2c20fa94537fa3b4413"
+    },
+    {
+      "kind": "state",
+      "observed_at": "2027-01-02T10:00:00+00:00",
+      "sha256": "bfe2d1f76a03489c62aeae254c81ce248a8eb658065b43570516b47a60e55e0d"
+    }
+  ],
+  "players": [
+    {
+      "club": "club1",
+      "id": "p01",
+      "pos": "GK",
+      "price": 50
+    },
+    {
+      "club": "club2",
+      "id": "p02",
+      "pos": "GK",
+      "price": 50
+    },
+    {
+      "club": "club3",
+      "id": "p03",
+      "pos": "DEF",
+      "price": 50
+    },
+    {
+      "club": "club4",
+      "id": "p04",
+      "pos": "DEF",
+      "price": 50
+    },
+    {
+      "club": "club5",
+      "id": "p05",
+      "pos": "DEF",
+      "price": 50
+    },
+    {
+      "club": "club0",
+      "id": "p06",
+      "pos": "DEF",
+      "price": 50
+    },
+    {
+      "club": "club1",
+      "id": "p07",
+      "pos": "DEF",
+      "price": 50
+    },
+    {
+      "club": "club2",
+      "id": "p08",
+      "pos": "MID",
+      "price": 50
+    },
+    {
+      "club": "club3",
+      "id": "p09",
+      "pos": "MID",
+      "price": 50
+    },
+    {
+      "club": "club4",
+      "id": "p10",
+      "pos": "MID",
+      "price": 50
+    },
+    {
+      "club": "club5",
+      "id": "p11",
+      "pos": "MID",
+      "price": 50
+    },
+    {
+      "club": "club0",
+      "id": "p12",
+      "pos": "MID",
+      "price": 50
+    },
+    {
+      "club": "club1",
+      "id": "p13",
+      "pos": "FWD",
+      "price": 50
+    },
+    {
+      "club": "club2",
+      "id": "p14",
+      "pos": "FWD",
+      "price": 50
+    },
+    {
+      "club": "club3",
+      "id": "p15",
+      "pos": "FWD",
+      "price": 50
+    },
+    {
+      "club": "club5",
+      "id": "p16",
+      "pos": "MID",
+      "price": 55
+    },
+    {
+      "club": "club0",
+      "id": "p17",
+      "pos": "MID",
+      "price": 80
+    }
+  ],
+  "rules": {
+    "chips": [
+      "BB",
+      "TC"
+    ],
+    "free_transfer_cap": 5,
+    "max_club": 3,
+    "maximum": [
+      [
+        "GK",
+        1
+      ],
+      [
+        "DEF",
+        5
+      ],
+      [
+        "MID",
+        5
+      ],
+      [
+        "FWD",
+        3
+      ]
+    ],
+    "minimum": [
+      [
+        "GK",
+        1
+      ],
+      [
+        "DEF",
+        3
+      ],
+      [
+        "MID",
+        2
+      ],
+      [
+        "FWD",
+        1
+      ]
+    ],
+    "quotas": [
+      [
+        "GK",
+        2
+      ],
+      [
+        "DEF",
+        5
+      ],
+      [
+        "MID",
+        5
+      ],
+      [
+        "FWD",
+        3
+      ]
+    ],
+    "season": "synthetic-rules-v1",
+    "starters": 11,
+    "transfer_hit": 4
+  },
+  "schema": "fpl-visible/v1",
+  "state": {
+    "bank": 10,
+    "chips": [
+      "BB",
+      "TC"
+    ],
+    "free_transfers": 1,
+    "gameweek": 10,
+    "squad": [
+      {
+        "id": "p01",
+        "purchase": 50
+      },
+      {
+        "id": "p02",
+        "purchase": 50
+      },
+      {
+        "id": "p03",
+        "purchase": 50
+      },
+      {
+        "id": "p04",
+        "purchase": 50
+      },
+      {
+        "id": "p05",
+        "purchase": 50
+      },
+      {
+        "id": "p06",
+        "purchase": 50
+      },
+      {
+        "id": "p07",
+        "purchase": 50
+      },
+      {
+        "id": "p08",
+        "purchase": 50
+      },
+      {
+        "id": "p09",
+        "purchase": 50
+      },
+      {
+        "id": "p10",
+        "purchase": 50
+      },
+      {
+        "id": "p11",
+        "purchase": 50
+      },
+      {
+        "id": "p12",
+        "purchase": 50
+      },
+      {
+        "id": "p13",
+        "purchase": 50
+      },
+      {
+        "id": "p14",
+        "purchase": 50
+      },
+      {
+        "id": "p15",
+        "purchase": 50
+      }
+    ]
+  },
+  "synthetic": true
+}
