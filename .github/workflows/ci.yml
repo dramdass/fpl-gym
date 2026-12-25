@@ -12,4 +12,6 @@ jobs:
       - run: uv run --locked python -m unittest discover -s tests -v
       - run: uv run --locked fpl-gym dataset
       - run: uv run --locked fpl-gym demo --policy transfer --seed 2 --out runs/ci
+      - run: uv sync --locked --extra gymnasium
+      - run: uv run --locked --extra gymnasium python -m unittest discover -s tests -v
       - run: uv build --wheel

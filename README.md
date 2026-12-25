@@ -1,6 +1,6 @@
 # FPL Gym
 
-A thin, deterministic **one-gameweek contextual decision environment** over [FPL Bench v0.1.1](https://github.com/dramdass/fpl-bench/tree/v0.1.1), pinned to [`6db598ab58759f66ee90fc7581a5cdb9be77e4f2`](https://github.com/dramdass/fpl-bench/commit/6db598ab58759f66ee90fc7581a5cdb9be77e4f2). It exposes a Gymnasium-style reset/step interaction without claiming Gymnasium compliance or implementing a second scorer. The benchmark owns legality, transfer accounting, substitution, captaincy, hits, and independent realized-point evaluation. A policy chooses actions.
+A thin, deterministic **one-gameweek contextual decision environment** over [FPL Bench v0.1.1](https://github.com/dramdass/fpl-bench/tree/v0.1.1), pinned to [`6db598ab58759f66ee90fc7581a5cdb9be77e4f2`](https://github.com/dramdass/fpl-bench/commit/6db598ab58759f66ee90fc7581a5cdb9be77e4f2). It exposes a structured reset/step interaction and an optional Gymnasium demo adapter without implementing a second scorer. The benchmark owns legality, transfer accounting, substitution, captaincy, hits, and independent realized-point evaluation. A policy chooses actions.
 
 All observations and outcomes are constructed, fictional fixtures from the public Bench release. No actual FPL players, teams, accounts, historical results, live API calls, forecasts, or trained model are provided. This is not an official Premier League product or a claim of model performance. FPL and related marks belong to their owners.
 
@@ -39,7 +39,35 @@ env.close()
 - The terminal observation is the unchanged predeadline observation, `terminated=True`, `truncated=False`: there is no fabricated next week, time-limit truncation, or forecast. Another `step` requires a reset; reset cannot abandon a pending action or reuse an observation already consumed in that instance. Exhaustion raises `EpisodeExhausted`. `close()` clears the pending data.
 - `export_episode(directory)` after a step writes the original observation, canonical candidate receipt, independent report and canonical Bench ATIF v1.8 decision-candidate-only trace. The trace captures the candidate decision, not a model's hidden reasoning or proof of success; the report is separate and bound by digests. No raw oracle is exported. The CLI and tests generate artifacts locally; none is tracked in this repository.
 
-The pure baseline is a normal function `observation -> action`. An LLM using structured output, classical constrained planner, decision model, or eventual reinforcement-learning policy can consume the same contract. A true Gymnasium integration would require explicit spaces/vectorization and a test of that API, rather than forcing variable-player/structured actions into an undocumented numeric space. No RL training has been run.
+The pure baseline is a normal function `observation -> action`. An LLM using structured output, classical constrained planner, decision model, or eventual reinforcement-learning policy can consume the same contract. The optional adapter below illustrates a Gymnasium integration with an intentionally restricted action space. No RL training has been run.
+
+## Optional Gymnasium demo adapter
+
+```sh
+uv sync --locked --extra gymnasium --python 3.12
+uv run --locked --extra gymnasium python -m unittest discover -s tests -v
+```
+
+```python
+import json
+from fpl_gym.gymnasium_adapter import DemoEnv, POLICIES
+from gymnasium.utils.env_checker import check_env
+
+env = DemoEnv()
+check_env(env, skip_render_check=True)
+observation, info = env.reset(seed=2)
+visible = json.loads(observation)
+assert visible["schema"] == "fpl-visible/v1"
+assert POLICIES[2] == "transfer"
+observation, reward, terminated, truncated, info = env.step(2)
+assert reward == 46 and terminated and not truncated
+assert info["net_points"] == 46
+env.close()
+```
+
+`DemoEnv` is a tested Gymnasium 1.2.3 `Env` for **only** the four published actions: `Discrete(4)` selects hold, captain switch, affordable transfer or unaffordable transfer. `Text` carries the actual predeadline JSON (not a numeric model feature vector); a policy must parse it or provide an explicit feature encoder. The last action is deliberately illegal and returns the separate -100 protocol penalty, with no net points. The canonical Bench verifier still scores the action independently; the adapter adds no football rules.
+
+Gymnasium resets can repeat or abandon this public demo; they create a fresh core episode. Repeating seed 2 reproduces the illustrative outcome. This is intentionally not a hidden evaluation or independent sample on each reset. For structured lineup actions, disjoint splits and strict one-use observation episodes, use `FplGym` directly. No general lineup action space, compatible neural feature tensor, vectorized training interface, full-season simulation, or RL performance is claimed.
 
 ## Dataset and fair comparisons
 
