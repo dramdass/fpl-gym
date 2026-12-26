@@ -1,11 +1,11 @@
 [project]
 name = "fpl-gym"
-version = "0.1.1"
+version = "0.1.2"
 description = "Thin contextual fantasy-football decision episodes over pinned FPL Bench"
 license = "MIT"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["fpl-bench @ git+https://github.com/dramdass/fpl-bench.git@6db598ab58759f66ee90fc7581a5cdb9be77e4f2"]
+dependencies = ["fpl-bench @ git+https://github.com/dramdass/fpl-bench.git@3067b132c2a5681d498f04e6fe8cfa71f2eb1d78"]
 
 [project.scripts]
 fpl-gym = "fpl_gym.cli:main"

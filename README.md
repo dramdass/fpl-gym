@@ -1,6 +1,6 @@
 # FPL Gym
 
-A thin, deterministic **one-gameweek contextual decision environment** over [FPL Bench v0.1.1](https://github.com/dramdass/fpl-bench/tree/v0.1.1), pinned to [`6db598ab58759f66ee90fc7581a5cdb9be77e4f2`](https://github.com/dramdass/fpl-bench/commit/6db598ab58759f66ee90fc7581a5cdb9be77e4f2). It exposes a structured reset/step interaction and an optional Gymnasium demo adapter without implementing a second scorer. The benchmark owns legality, transfer accounting, substitution, captaincy, hits, and independent realized-point evaluation. A policy chooses actions.
+A thin, deterministic **one-gameweek contextual decision environment** over [FPL Bench v0.1.3](https://github.com/dramdass/fpl-bench/tree/v0.1.3), pinned to [`3067b132c2a5681d498f04e6fe8cfa71f2eb1d78`](https://github.com/dramdass/fpl-bench/commit/3067b132c2a5681d498f04e6fe8cfa71f2eb1d78). It exposes a structured reset/step interaction and an optional Gymnasium demo adapter without implementing a second scorer. The benchmark owns legality, transfer accounting, substitution, captaincy, hits, and independent realized-point evaluation. A policy chooses actions.
 
 All observations and outcomes are constructed, fictional fixtures from the public Bench release. No actual FPL players, teams, accounts, historical results, live API calls, forecasts, or trained model are provided. This is not an official Premier League product or a claim of model performance. FPL and related marks belong to their owners.
 
@@ -71,7 +71,7 @@ Gymnasium resets can repeat or abandon this public demo; they create a fresh cor
 
 ## Dataset and fair comparisons
 
-The packaged `data/` consists of exact public FPL Bench v0.1.1 fixture bytes, with upstream MIT license preserved. `fixture-lock.json` records each SHA-256; `split-manifest.json` binds the canonical visible/oracle manifests and assigns entire observation digests to splits. The loader rejects changes, mismatched ancestry, split overlap, omitted observations and oracle-family crossings.
+The packaged `data/` consists of exact public FPL Bench v0.1.3 fixture bytes, with upstream MIT license preserved. `fixture-lock.json` records each SHA-256; `split-manifest.json` binds the canonical visible/oracle manifests and assigns entire observation digests to splits. The loader rejects changes, mismatched ancestry, split overlap, omitted observations and oracle-family crossings.
 
 | Split | Eligible visible observations | Intended use |
 |---|---:|---|
@@ -79,7 +79,7 @@ The packaged `data/` consists of exact public FPL Bench v0.1.1 fixture bytes, wi
 | train | 3 | Synthetic policy development (budget, banked/paid transfer cases) |
 | evaluation | 2 | Separate synthetic regression checks (aggregate gameweeks, chip use) |
 
-Three rejected visible documents are retained only to exercise the canonical input gate; they cannot be selected. All variants of one visible observation remain together. Once an observation is consumed, this instance does not reveal another outcome for it. In a comparison, create a fresh environment per policy on the same ordered observations and seeds, record legality/missing actions and net points, and compare only on common supported cases. For all variants of an observation, freeze one candidate action before using [Bench's grouped policy scorer](https://github.com/dramdass/fpl-bench/blob/v0.1.1/README.md#grouped-policy-benchmark); never adapt actions to individually revealed variants.
+Three rejected visible documents are retained only to exercise the canonical input gate; they cannot be selected. All variants of one visible observation remain together. Once an observation is consumed, this instance does not reveal another outcome for it. In a comparison, create a fresh environment per policy on the same ordered observations and seeds, record legality/missing actions and net points, and compare only on common supported cases. For all variants of an observation, freeze one candidate action before using [Bench's grouped policy scorer](https://github.com/dramdass/fpl-bench/blob/v0.1.3/README.md#grouped-policy-benchmark); never adapt actions to individually revealed variants.
 
 **Boundary, not a security sandbox:** the evaluator holds outcome data; a trusted policy is passed only the returned observation. This is public synthetic data, so a malicious Python process with repository access could inspect the source and oracle files or reconstruct seed choices. An actually blind evaluation needs independently controlled processes/filesystems, a private held-out outcome store, and locked submissions. Bench's `run-policy` is a bounded **trusted-local subprocess**, not adversarial isolation. Do not pass the environment or dataset object into an untrusted policy process.
 

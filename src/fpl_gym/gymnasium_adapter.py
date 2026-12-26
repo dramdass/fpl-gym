@@ -33,6 +33,8 @@ class DemoEnv(gym.Env):
         return text
 
     def reset(self, *, seed=None, options=None):
+        if isinstance(seed, bool) or (hasattr(seed, 'item') and isinstance(seed.item(), bool)):
+            raise ValueError('seed must be a nonnegative integer')
         super().reset(seed=seed)
         if options:
             raise ValueError('demo adapter has no reset options')

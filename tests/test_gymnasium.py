@@ -37,3 +37,11 @@ class TestGymnasium(unittest.TestCase):
         env = DemoEnv(); env.reset(seed=2)
         with self.assertRaises(ValueError): env.step(4)
         env.close()
+
+    def test_bool_seed_rejected(self):
+        from fpl_gym.gymnasium_adapter import DemoEnv
+        env = DemoEnv()
+        for bad_seed in (True, False):
+            with self.assertRaises(ValueError):
+                env.reset(seed=bad_seed)
+        env.close()

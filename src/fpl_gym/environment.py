@@ -7,10 +7,15 @@ import random
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import fpl_bench
 from fpl_bench.environment import apply
-from fpl_bench.replay import action_from, digest, offer, require, read
+from fpl_bench.replay import MAX_JSON_BYTES, action_from, digest, offer, require, read
 from fpl_bench.verifier import evaluate_receipt
 from .dataset import Dataset
+
+MAX_ACTION_BYTES = MAX_JSON_BYTES // 4
+MAX_ACTION_DEPTH = 56
+MAX_ACTION_NODES = 90_000
 
 # A JSON contract, deliberately not a gymnasium.Space or a claim of compliance.
 ACTION_SCHEMA = {
@@ -36,10 +41,48 @@ def _write(path: Path, value):
 
 
 def _normalize(value):
-    # Coerce malformed/non-JSON input into a canonical invalid candidate, not
-    # a scoring exception or a repeated chance to inspect this episode.
+    # Coerce malformed/non-JSON/oversized input into a canonical invalid
+    # candidate, not a scoring exception or a repeated chance to inspect.
     try:
-        return json.loads(json.dumps(value, allow_nan=False))
+        stack = [(value, 0)]
+        nodes = 0
+        approx_bytes = 0
+        while stack:
+            x, depth = stack.pop()
+            nodes += 1
+            if depth > MAX_ACTION_DEPTH or nodes > MAX_ACTION_NODES:
+                return None
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    if not isinstance(k, str):
+                        return None
+                    approx_bytes += len(k)
+                    if approx_bytes > MAX_ACTION_BYTES:
+                        return None
+                    stack.append((v, depth + 1))
+            elif isinstance(x, (list, tuple)):
+                for v in x:
+                    stack.append((v, depth + 1))
+            elif isinstance(x, str):
+                approx_bytes += len(x)
+                if approx_bytes > MAX_ACTION_BYTES:
+                    return None
+            elif isinstance(x, (int, float, bool)) or x is None:
+                if isinstance(x, float) and not math.isfinite(x):
+                    return None
+            else:
+                return None
+        encoded = json.dumps({"policy": value}, sort_keys=True, indent=2, allow_nan=False).encode("utf-8")
+        if len(encoded) > MAX_ACTION_BYTES:
+            return None
+        def unique(pairs):
+            d = {}
+            for k, v in pairs:
+                if k in d:
+                    raise ValueError("duplicate JSON key")
+                d[k] = v
+            return d
+        return json.loads(encoded, object_pairs_hook=unique)["policy"]
     except (TypeError, ValueError, OverflowError, RecursionError):
         return None
 
@@ -139,14 +182,39 @@ class FplGym:
         if self._last is None or self._active:
             raise RuntimeError("complete one episode before export")
         root = Path(directory)
-        root.mkdir(parents=True, exist_ok=False)
+        if root.exists() or root.is_symlink():
+            raise FileExistsError(f"export directory already exists: {root}")
+        root.parent.mkdir(parents=True, exist_ok=True)
         visible, candidate, report = self._last
-        _write(root / "observation.json", visible)
-        _write(root / "candidate.json", candidate)
-        _write(root / "report.json", report)
-        subprocess.run([sys.executable, "-m", "fpl_bench", "trace", str(root / "observation.json"), str(root / "candidate.json"), str(root / "trace.json")], check=True)
-        trace = read(root / "trace.json")
-        require(trace["extra"]["visible_sha256"] == digest(visible) and trace["extra"]["candidate_sha256"] == digest(candidate) and report["candidates_sha256"] == digest(candidate), "trace/report ancestry mismatch")
+        bench_parent = str(Path(fpl_bench.__file__).resolve().parent.parent)
+        with TemporaryDirectory(prefix=".fpl-gym-export-", dir=root.parent) as tmp:
+            stage = Path(tmp) / "episode"
+            work = Path(tmp) / "work"
+            stage.mkdir()
+            work.mkdir(mode=0o700)
+            _write(stage / "observation.json", visible)
+            _write(stage / "candidate.json", candidate)
+            _write(stage / "report.json", report)
+            env = {
+                "PATH": "/usr/bin:/bin",
+                "HOME": str(work),
+                "TMPDIR": str(work),
+                "LANG": "C.UTF-8",
+                "PYTHONNOUSERSITE": "1",
+                "PYTHONPATH": bench_parent,
+            }
+            subprocess.run(
+                [sys.executable, "-m", "fpl_bench", "trace", str(stage / "observation.json"), str(stage / "candidate.json"), str(stage / "trace.json")],
+                cwd=str(work),
+                env=env,
+                timeout=30,
+                check=True,
+            )
+            trace = read(stage / "trace.json")
+            require(trace["extra"]["visible_sha256"] == digest(visible) and trace["extra"]["candidate_sha256"] == digest(candidate) and report["candidates_sha256"] == digest(candidate), "trace/report ancestry mismatch")
+            if root.exists() or root.is_symlink():
+                raise FileExistsError(f"export directory already exists: {root}")
+            stage.rename(root)
         return {"observation_sha256": digest(visible), "candidate_sha256": digest(candidate), "report_sha256": digest(report), "trajectory_id": trace["trajectory_id"]}
 
     def close(self):

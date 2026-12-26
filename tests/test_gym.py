@@ -163,4 +163,155 @@ class GymTests(unittest.TestCase):
             self.assertTrue(row["terminated"])
             self.assertEqual(read(out / "report.json")["results"]["policy"]["net"], 37)
 
+    def test_step_rejects_oversized_deep_and_huge_node_actions_without_crash(self):
+        from fpl_bench.replay import MAX_JSON_BYTES
+        deep = "leaf"
+        for _ in range(75):
+            deep = [deep]
+        cyclic = []
+        cyclic.append(cyclic)
+        pathological = [
+            {"junk": "x" * (MAX_JSON_BYTES + 16)},
+            deep,
+            [0] * 100_005,
+            cyclic,
+            {"nan": float("nan")},
+            {"inf": float("inf")},
+            {1: "a", "1": "b"},
+        ]
+        for idx, action in enumerate(pathological):
+            with self.subTest(case=idx):
+                env, obs, _ = self.new_demo()
+                self.assertFalse(env.validate_action(action)["legal"])
+                terminal, reward, terminated, truncated, info = env.step(action)
+                self.assertEqual(terminal, obs)
+                self.assertEqual(reward, -100.0)
+                self.assertTrue(terminated)
+                self.assertFalse(truncated)
+                self.assertFalse(info["legal"])
+                self.assertIsNone(info["net_points"])
+                self.assertEqual(info["reward_kind"], "invalid_action_penalty")
+                with TemporaryDirectory() as tmp:
+                    link = env.export_episode(Path(tmp) / "ep")
+                    self.assertEqual(link["observation_sha256"], digest(obs))
+
+    def test_export_episode_sanitized_env_timeout_and_atomic_cleanup(self):
+        import os
+        from unittest.mock import patch
+        env, _, _ = self.new_demo()
+        env.step(self.actions["hold"])
+        seen_kwargs = {}
+        real_run = subprocess.run
+        def spy_run(*args, **kwargs):
+            seen_kwargs.update(kwargs)
+            return real_run(*args, **kwargs)
+        os.environ["FPL_GYM_SECRET_TEST"] = "must-not-leak"
+        try:
+            with TemporaryDirectory() as tmp:
+                out = Path(tmp) / "episode"
+                with patch("fpl_gym.environment.subprocess.run", side_effect=spy_run):
+                    env.export_episode(out)
+                self.assertEqual(seen_kwargs.get("timeout"), 30)
+                self.assertNotIn("FPL_GYM_SECRET_TEST", seen_kwargs.get("env", {}))
+                # Existing empty directory must also raise FileExistsError.
+                empty_dir = Path(tmp) / "empty"
+                empty_dir.mkdir()
+                with self.assertRaises(FileExistsError):
+                    env.export_episode(empty_dir)
+                # Failed subprocess must leave zero partial directory/files at destination.
+                failed_out = Path(tmp) / "failed-export"
+                with patch("fpl_gym.environment.subprocess.run", side_effect=subprocess.TimeoutExpired(["fpl_bench"], 30)):
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        env.export_episode(failed_out)
+                self.assertFalse(failed_out.exists())
+        finally:
+            os.environ.pop("FPL_GYM_SECRET_TEST", None)
+
+    def test_dataset_single_pass_lock_coverage_demo_actions_and_semantic_dedup(self):
+        from hashlib import sha256
+        from unittest.mock import patch
+        import fpl_gym.dataset as ds_mod
+
+        # Single-pass read: every locked fixture file is read at most once.
+        calls = {}
+        real_reader = ds_mod._read_regular_bytes
+        def counted(root, parts):
+            key = "/".join(parts)
+            calls[key] = calls.get(key, 0) + 1
+            if calls[key] > 1:
+                raise AssertionError(f"reread locked fixture: {key}")
+            return real_reader(root, parts)
+        with patch.object(ds_mod, "_read_regular_bytes", side_effect=counted):
+            Dataset(DATA_ROOT)
+        self.assertIn("visible/manifest.json", calls)
+        self.assertIn("verifier/manifest.json", calls)
+        self.assertIn("demo-actions.json", calls)
+
+        def copy_data(tmp):
+            target = Path(tmp) / "data"
+            shutil.copytree(DATA_ROOT, target)
+            return target
+
+        def relock(target):
+            lock_path = target / "fixture-lock.json"
+            lock = read(lock_path)
+            for name in list(lock["sha256"]):
+                lock["sha256"][name] = sha256((target / name).read_bytes()).hexdigest()
+            lock_path.write_text(json.dumps(lock, sort_keys=True, indent=2) + "\n")
+
+        # Symlink inside dataset rejected via O_NOFOLLOW.
+        with TemporaryDirectory() as tmp:
+            target = copy_data(tmp)
+            orig = target / "visible" / "input-1.json"
+            moved = Path(tmp) / "outside.json"
+            shutil.move(orig, moved)
+            orig.symlink_to(moved)
+            with self.assertRaises(ValueError):
+                Dataset(target)
+
+        # Missing required entries from fixture-lock.json rejected.
+        for omitted in ("visible/manifest.json", "verifier/manifest.json", "demo-actions.json", "visible/input-1.json", "verifier/case-1-base.json"):
+            with self.subTest(omitted=omitted), TemporaryDirectory() as tmp:
+                target = copy_data(tmp)
+                lock_path = target / "fixture-lock.json"
+                lock = read(lock_path)
+                del lock["sha256"][omitted]
+                lock_path.write_text(json.dumps(lock))
+                with self.assertRaisesRegex(ValueError, "fixture lock missing"):
+                    Dataset(target)
+
+        # Invalid demo-actions.json structure/keys rejected even if re-hashed in fixture-lock.json.
+        for bad_demo in ({"hold": self.actions["hold"]}, {**self.actions, "hold": {"bad": True}}, {**self.actions, "extra": self.actions["hold"]}):
+            with TemporaryDirectory() as tmp:
+                target = copy_data(tmp)
+                (target / "demo-actions.json").write_text(json.dumps(bad_demo))
+                relock(target)
+                with self.assertRaises(ValueError):
+                    Dataset(target)
+
+        # Semantic duplicate outcome (reordered scores + new resolved_at) rejected.
+        with TemporaryDirectory() as tmp:
+            target = copy_data(tmp)
+            oracle_path = target / "verifier" / "manifest.json"
+            oracle = read(oracle_path)
+            first = oracle["cases"][0]
+            alt = read(target / "verifier" / first["outcome"])
+            alt["scores"].reverse()
+            alt["resolved_at"] = "2027-01-05T00:00:00+00:00"
+            alt_path = target / "verifier" / "case-1-dup.json"
+            alt_path.write_text(json.dumps(alt, sort_keys=True))
+            oracle["cases"].append({**first, "id": "case-1-dup", "outcome": "case-1-dup.json", "outcome_sha256": digest(alt)})
+            oracle_path.write_text(json.dumps(oracle, sort_keys=True))
+            split_path = target / "split-manifest.json"
+            split = read(split_path)
+            split["oracle_manifest_sha256"] = digest(oracle)
+            split_path.write_text(json.dumps(split, sort_keys=True))
+            lock_path = target / "fixture-lock.json"
+            lock = read(lock_path)
+            lock["sha256"]["verifier/case-1-dup.json"] = sha256(alt_path.read_bytes()).hexdigest()
+            lock["sha256"]["verifier/manifest.json"] = sha256(oracle_path.read_bytes()).hexdigest()
+            lock_path.write_text(json.dumps(lock, sort_keys=True))
+            with self.assertRaisesRegex(ValueError, "duplicate outcome"):
+                Dataset(target)
+
 if __name__ == "__main__": unittest.main()
