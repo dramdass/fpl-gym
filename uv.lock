@@ -22,8 +22,8 @@ wheels = [
 
 [[package]]
 name = "fpl-bench"
-version = "0.1.4"
-source = { git = "https://github.com/dramdass/fpl-bench.git?rev=a0c9e8490273ffaff0568e86b155a4bebc3f0155#a0c9e8490273ffaff0568e86b155a4bebc3f0155" }
+version = "0.1.5"
+source = { git = "https://github.com/dramdass/fpl-bench.git?rev=827052e5ee5e65c3839d1513467a85b0a72c6ed3#827052e5ee5e65c3839d1513467a85b0a72c6ed3" }
 
 [[package]]
 name = "fpl-gym"
@@ -40,7 +40,7 @@ gymnasium = [
 
 [package.metadata]
 requires-dist = [
-    { name = "fpl-bench", git = "https://github.com/dramdass/fpl-bench.git?rev=a0c9e8490273ffaff0568e86b155a4bebc3f0155" },
+    { name = "fpl-bench", git = "https://github.com/dramdass/fpl-bench.git?rev=827052e5ee5e65c3839d1513467a85b0a72c6ed3" },
     { name = "gymnasium", marker = "extra == 'gymnasium'", specifier = "==1.2.3" },
 ]
 provides-extras = ["gymnasium"]

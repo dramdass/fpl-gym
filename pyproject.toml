@@ -5,7 +5,7 @@ description = "Thin contextual fantasy-football decision episodes over pinned FP
 license = "MIT"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["fpl-bench @ git+https://github.com/dramdass/fpl-bench.git@a0c9e8490273ffaff0568e86b155a4bebc3f0155"]
+dependencies = ["fpl-bench @ git+https://github.com/dramdass/fpl-bench.git@827052e5ee5e65c3839d1513467a85b0a72c6ed3"]
 
 [project.scripts]
 fpl-gym = "fpl_gym.cli:main"

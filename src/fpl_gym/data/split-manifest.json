@@ -1,5 +1,5 @@
 {
-  "bench_commit": "a0c9e8490273ffaff0568e86b155a4bebc3f0155",
+  "bench_commit": "827052e5ee5e65c3839d1513467a85b0a72c6ed3",
   "oracle_manifest_sha256": "d641a61bc756ce392cf22fe9cc1c3822023273cd016aa93b2d0ca5e43b42fd99",
   "schema": "fpl-gym-split/v1",
   "splits": {

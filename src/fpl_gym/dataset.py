@@ -15,7 +15,7 @@ try:
 except ImportError:
     _validate_outcome = None
 
-BENCH_COMMIT = "a0c9e8490273ffaff0568e86b155a4bebc3f0155"
+BENCH_COMMIT = "827052e5ee5e65c3839d1513467a85b0a72c6ed3"
 DATA_ROOT = Path(__file__).with_name("data")
 SPLITS = ("demo", "train", "evaluation")
 DEMO_POLICIES = ("hold", "captain", "transfer", "unaffordable")
