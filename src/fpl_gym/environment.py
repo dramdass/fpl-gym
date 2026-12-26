@@ -2,8 +2,10 @@
 from copy import deepcopy
 import json
 import math
+import os
 from pathlib import Path
 import random
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -16,6 +18,7 @@ from .dataset import Dataset
 MAX_ACTION_BYTES = MAX_JSON_BYTES // 4
 MAX_ACTION_DEPTH = 56
 MAX_ACTION_NODES = 90_000
+MAX_ACTION_INT_BITS = 1024
 
 # A JSON contract, deliberately not a gymnasium.Space or a claim of compliance.
 ACTION_SCHEMA = {
@@ -35,9 +38,24 @@ class EpisodeExhausted(RuntimeError):
 
 
 def _write(path: Path, value):
-    with path.open("x") as f:
-        json.dump(value, f, sort_keys=True, indent=2, allow_nan=False)
-        f.write("\n")
+    payload = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            fd = None
+            f.write(payload)
+    except BaseException:
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        try:
+            path.unlink()
+        except OSError:
+            pass
+        raise
 
 
 def _normalize(value):
@@ -46,31 +64,49 @@ def _normalize(value):
     try:
         stack = [(value, 0)]
         nodes = 0
+        enqueued = 1
         approx_bytes = 0
         while stack:
             x, depth = stack.pop()
             nodes += 1
             if depth > MAX_ACTION_DEPTH or nodes > MAX_ACTION_NODES:
                 return None
-            if isinstance(x, dict):
+            t = type(x)
+            approx_bytes += 2 + depth * 2
+            if t is dict:
+                n = len(x)
+                if n > MAX_ACTION_NODES - enqueued or (n and depth >= MAX_ACTION_DEPTH):
+                    return None
+                enqueued += n
                 for k, v in x.items():
-                    if not isinstance(k, str):
+                    if type(k) is not str:
                         return None
-                    approx_bytes += len(k)
+                    approx_bytes += len(k) * 6 + 4
                     if approx_bytes > MAX_ACTION_BYTES:
                         return None
                     stack.append((v, depth + 1))
-            elif isinstance(x, (list, tuple)):
+            elif t is list or t is tuple:
+                n = len(x)
+                if n > MAX_ACTION_NODES - enqueued or (n and depth >= MAX_ACTION_DEPTH):
+                    return None
+                enqueued += n
                 for v in x:
                     stack.append((v, depth + 1))
-            elif isinstance(x, str):
-                approx_bytes += len(x)
-                if approx_bytes > MAX_ACTION_BYTES:
+            elif t is str:
+                approx_bytes += len(x) * 6 + 2
+            elif t is int:
+                if x.bit_length() > MAX_ACTION_INT_BITS:
                     return None
-            elif isinstance(x, (int, float, bool)) or x is None:
-                if isinstance(x, float) and not math.isfinite(x):
+                approx_bytes += x.bit_length() // 3 + 2
+            elif t is float:
+                if not math.isfinite(x):
                     return None
+                approx_bytes += 24
+            elif t is bool or x is None:
+                approx_bytes += 5
             else:
+                return None
+            if approx_bytes > MAX_ACTION_BYTES:
                 return None
         encoded = json.dumps({"policy": value}, sort_keys=True, indent=2, allow_nan=False).encode("utf-8")
         if len(encoded) > MAX_ACTION_BYTES:
@@ -118,14 +154,16 @@ class FplGym:
         available = [key for key in self._keys if key not in self._consumed]
         if not available:
             raise EpisodeExhausted("no unused observations in this split")
-        if seed is not None:
-            self._rng.seed(seed)
         if "observation_sha256" in opts:
             key = opts["observation_sha256"]
             require(type(key) is str and key in self._keys, "observation not in this split")
             if key in self._consumed:
                 raise EpisodeExhausted("observation already consumed")
+            if seed is not None:
+                self._rng.seed(seed)
         else:
+            if seed is not None:
+                self._rng.seed(seed)
             key = available[0] if len(available) == 1 else self._rng.choice(available)
         entry = self._dataset._observations[key]
         # Resolve privately before the policy acts. Variants of a visible
@@ -185,36 +223,43 @@ class FplGym:
         if root.exists() or root.is_symlink():
             raise FileExistsError(f"export directory already exists: {root}")
         root.parent.mkdir(parents=True, exist_ok=True)
+        # Claim destination atomically before populating; POSIX mkdir fails
+        # on existing files, directories (even empty), and symlinks.
+        root.mkdir(mode=0o700, exist_ok=False)
         visible, candidate, report = self._last
         bench_parent = str(Path(fpl_bench.__file__).resolve().parent.parent)
-        with TemporaryDirectory(prefix=".fpl-gym-export-", dir=root.parent) as tmp:
-            stage = Path(tmp) / "episode"
-            work = Path(tmp) / "work"
-            stage.mkdir()
-            work.mkdir(mode=0o700)
-            _write(stage / "observation.json", visible)
-            _write(stage / "candidate.json", candidate)
-            _write(stage / "report.json", report)
-            env = {
-                "PATH": "/usr/bin:/bin",
-                "HOME": str(work),
-                "TMPDIR": str(work),
-                "LANG": "C.UTF-8",
-                "PYTHONNOUSERSITE": "1",
-                "PYTHONPATH": bench_parent,
-            }
-            subprocess.run(
-                [sys.executable, "-m", "fpl_bench", "trace", str(stage / "observation.json"), str(stage / "candidate.json"), str(stage / "trace.json")],
-                cwd=str(work),
-                env=env,
-                timeout=30,
-                check=True,
-            )
-            trace = read(stage / "trace.json")
-            require(trace["extra"]["visible_sha256"] == digest(visible) and trace["extra"]["candidate_sha256"] == digest(candidate) and report["candidates_sha256"] == digest(candidate), "trace/report ancestry mismatch")
-            if root.exists() or root.is_symlink():
-                raise FileExistsError(f"export directory already exists: {root}")
-            stage.rename(root)
+        try:
+            with TemporaryDirectory(prefix=".fpl-gym-export-", dir=root.parent) as tmp:
+                stage = Path(tmp) / "episode"
+                work = Path(tmp) / "work"
+                stage.mkdir(mode=0o700)
+                work.mkdir(mode=0o700)
+                _write(stage / "observation.json", visible)
+                _write(stage / "candidate.json", candidate)
+                _write(stage / "report.json", report)
+                env = {
+                    "PATH": "/usr/bin:/bin",
+                    "HOME": str(work),
+                    "TMPDIR": str(work),
+                    "LANG": "C.UTF-8",
+                    "PYTHONNOUSERSITE": "1",
+                    "PYTHONPATH": bench_parent,
+                }
+                subprocess.run(
+                    [sys.executable, "-m", "fpl_bench", "trace", str(stage / "observation.json"), str(stage / "candidate.json"), str(stage / "trace.json")],
+                    cwd=str(work),
+                    env=env,
+                    timeout=30,
+                    check=True,
+                )
+                trace = read(stage / "trace.json")
+                require(trace["extra"]["visible_sha256"] == digest(visible) and trace["extra"]["candidate_sha256"] == digest(candidate) and report["candidates_sha256"] == digest(candidate), "trace/report ancestry mismatch")
+                require(not root.is_symlink(), "export directory replaced by symlink")
+                for name in ("observation.json", "candidate.json", "report.json", "trace.json"):
+                    (stage / name).rename(root / name)
+        except BaseException:
+            shutil.rmtree(root, ignore_errors=True)
+            raise
         return {"observation_sha256": digest(visible), "candidate_sha256": digest(candidate), "report_sha256": digest(report), "trajectory_id": trace["trajectory_id"]}
 
     def close(self):

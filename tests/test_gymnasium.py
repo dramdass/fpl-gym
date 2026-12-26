@@ -45,3 +45,30 @@ class TestGymnasium(unittest.TestCase):
             with self.assertRaises(ValueError):
                 env.reset(seed=bad_seed)
         env.close()
+
+    def test_bool_action_rejected(self):
+        import numpy as np
+        from fpl_gym.gymnasium_adapter import DemoEnv
+        env = DemoEnv()
+        env.reset(seed=2)
+        for bad_action in (True, False, np.bool_(True), np.bool_(False)):
+            with self.assertRaises(ValueError):
+                env.step(bad_action)
+        # Episode remains usable after rejected bool action.
+        _, reward, terminated, _, _ = env.step(0)
+        self.assertEqual((reward, terminated), (32.0, True))
+        env.close()
+
+    def test_invalid_and_falsy_options_rejected_without_mutating_rng(self):
+        from fpl_gym.gymnasium_adapter import DemoEnv
+        class SubDict(dict):
+            pass
+        env = DemoEnv()
+        env.reset(seed=42, options={})
+        state_before = env.np_random.bit_generator.state
+        for bad_options in ([], 0, "", False, {"observation_sha256": "x"}, SubDict()):
+            with self.subTest(bad_options=bad_options):
+                with self.assertRaises(ValueError):
+                    env.reset(seed=999, options=bad_options)
+                self.assertEqual(env.np_random.bit_generator.state, state_before)
+        env.close()

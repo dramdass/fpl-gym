@@ -137,6 +137,7 @@ class GymTests(unittest.TestCase):
         self.assertEqual(env.step(hold_policy(obs))[1], 32)
 
     def test_fixture_and_split_tamper_rejected(self):
+        from hashlib import sha256
         with TemporaryDirectory() as tmp:
             target = Path(tmp) / "data"
             shutil.copytree(DATA_ROOT, target)
@@ -150,6 +151,13 @@ class GymTests(unittest.TestCase):
             split = read(path)
             split["splits"]["evaluation"].append(split["splits"]["train"][0])
             path.write_text(json.dumps(split))
+            # Untracked split-manifest tamper fails fixture lock digest check first.
+            with self.assertRaisesRegex(ValueError, "digest mismatch"): Dataset(target)
+            # Even if re-hashed in fixture-lock.json, split overlap is still rejected.
+            lock_path = target / "fixture-lock.json"
+            lock = read(lock_path)
+            lock["sha256"]["split-manifest.json"] = sha256(path.read_bytes()).hexdigest()
+            lock_path.write_text(json.dumps(lock, sort_keys=True))
             with self.assertRaisesRegex(ValueError, "overlap"): Dataset(target)
 
     def test_cli_public_fixture_and_actions_schema(self):
@@ -243,6 +251,8 @@ class GymTests(unittest.TestCase):
             return real_reader(root, parts)
         with patch.object(ds_mod, "_read_regular_bytes", side_effect=counted):
             Dataset(DATA_ROOT)
+        self.assertIn("fixture-lock.json", calls)
+        self.assertIn("split-manifest.json", calls)
         self.assertIn("visible/manifest.json", calls)
         self.assertIn("verifier/manifest.json", calls)
         self.assertIn("demo-actions.json", calls)
@@ -259,18 +269,19 @@ class GymTests(unittest.TestCase):
                 lock["sha256"][name] = sha256((target / name).read_bytes()).hexdigest()
             lock_path.write_text(json.dumps(lock, sort_keys=True, indent=2) + "\n")
 
-        # Symlink inside dataset rejected via O_NOFOLLOW.
-        with TemporaryDirectory() as tmp:
-            target = copy_data(tmp)
-            orig = target / "visible" / "input-1.json"
-            moved = Path(tmp) / "outside.json"
-            shutil.move(orig, moved)
-            orig.symlink_to(moved)
-            with self.assertRaises(ValueError):
-                Dataset(target)
+        # Symlink inside dataset rejected via O_NOFOLLOW (including lock and split manifests).
+        for rel_link in ("visible/input-1.json", "fixture-lock.json", "split-manifest.json"):
+            with self.subTest(symlink=rel_link), TemporaryDirectory() as tmp:
+                target = copy_data(tmp)
+                orig = target / rel_link
+                moved = Path(tmp) / "outside.json"
+                shutil.move(orig, moved)
+                orig.symlink_to(moved)
+                with self.assertRaises(ValueError):
+                    Dataset(target)
 
         # Missing required entries from fixture-lock.json rejected.
-        for omitted in ("visible/manifest.json", "verifier/manifest.json", "demo-actions.json", "visible/input-1.json", "verifier/case-1-base.json"):
+        for omitted in ("visible/manifest.json", "verifier/manifest.json", "demo-actions.json", "split-manifest.json", "visible/input-1.json", "verifier/case-1-base.json"):
             with self.subTest(omitted=omitted), TemporaryDirectory() as tmp:
                 target = copy_data(tmp)
                 lock_path = target / "fixture-lock.json"
@@ -310,8 +321,115 @@ class GymTests(unittest.TestCase):
             lock = read(lock_path)
             lock["sha256"]["verifier/case-1-dup.json"] = sha256(alt_path.read_bytes()).hexdigest()
             lock["sha256"]["verifier/manifest.json"] = sha256(oracle_path.read_bytes()).hexdigest()
+            lock["sha256"]["split-manifest.json"] = sha256(split_path.read_bytes()).hexdigest()
             lock_path.write_text(json.dumps(lock, sort_keys=True))
             with self.assertRaisesRegex(ValueError, "duplicate outcome"):
                 Dataset(target)
+
+    def test_normalize_rejects_dos_subclasses_bigints_and_escape_expansion(self):
+        import time
+        from fpl_gym.environment import _normalize
+        class SubDict(dict): pass
+        class SubList(list): pass
+        class SubTuple(tuple): pass
+        class SubStr(str): pass
+        class SubInt(int): pass
+        class SubFloat(float): pass
+        # Huge flat container rejected in O(1) before pushing children.
+        t0 = time.monotonic()
+        self.assertIsNone(_normalize([0] * 5_000_000))
+        self.assertLess(time.monotonic() - t0, 0.5)
+        # Multi-branch container exceeding MAX_ACTION_NODES rejected.
+        self.assertIsNone(_normalize([[0] * 50_000, [0] * 50_000]))
+        # Exponential DAG rejected quickly.
+        dag = ["x"]
+        for _ in range(30):
+            dag = [dag, dag]
+        t0 = time.monotonic()
+        self.assertIsNone(_normalize(dag))
+        self.assertLess(time.monotonic() - t0, 1.0)
+        # Huge int bit-length rejected without string conversion blowup.
+        self.assertIsNone(_normalize({"n": 1 << 2000}))
+        self.assertIsNone(_normalize({"n": -(1 << 2000)}))
+        # Control-char escape expansion (\u0000 -> 6 bytes each) rejected before json.dumps.
+        self.assertIsNone(_normalize({"s": "\x00" * 100_000}))
+        # Subclasses rejected (exact built-in types only).
+        for sub in (SubDict(a=1), SubList([1]), SubTuple((1,)), SubStr("x"), SubInt(1), SubFloat(1.0), {SubStr("k"): 1}):
+            self.assertIsNone(_normalize(sub))
+        # Valid tuple/dict action normalizes cleanly.
+        norm = _normalize({**self.actions["hold"], "starters": tuple(self.actions["hold"]["starters"])})
+        self.assertEqual(norm, self.actions["hold"])
+
+    def test_reset_rejected_observation_does_not_mutate_rng(self):
+        a, b = FplGym(self.data, split="train"), FplGym(self.data, split="train")
+        obs_a1, info_a1 = a.reset(seed=11)
+        obs_b1, info_b1 = b.reset(seed=11)
+        self.assertEqual(obs_a1, obs_b1)
+        a.step(self.actions["hold"])
+        b.step(self.actions["hold"])
+        consumed_key = info_a1["observation_sha256"]
+        # Rejected resets with a new seed must NOT reseed a._rng.
+        with self.assertRaises(ValueError):
+            a.reset(seed=999, options={"observation_sha256": "not-in-split"})
+        with self.assertRaises(ValueError):
+            a.reset(seed=999, options={"observation_sha256": 12345})
+        with self.assertRaises(EpisodeExhausted):
+            a.reset(seed=999, options={"observation_sha256": consumed_key})
+        self.assertEqual(a._rng.getstate(), b._rng.getstate())
+        obs_a2, info_a2 = a.reset()
+        obs_b2, info_b2 = b.reset()
+        self.assertEqual((obs_a2, info_a2), (obs_b2, info_b2))
+
+    def test_export_episode_atomic_claim_and_symlink_protection(self):
+        import stat
+        env, _, _ = self.new_demo()
+        env.step(self.actions["hold"])
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Dangling symlink rejected without creating target.
+            target = root / "target-dir"
+            link = root / "link-dir"
+            link.symlink_to(target)
+            with self.assertRaises(FileExistsError):
+                env.export_episode(link)
+            self.assertFalse(target.exists())
+            # Existing empty dir is rejected and preserved untouched.
+            empty = root / "empty-dir"
+            empty.mkdir()
+            with self.assertRaises(FileExistsError):
+                env.export_episode(empty)
+            self.assertTrue(empty.is_dir())
+            # Successful export uses private 0o700 directory permissions.
+            out = root / "exported"
+            env.export_episode(out)
+            self.assertEqual(stat.S_IMODE(out.stat().st_mode), 0o700)
+
+    def test_baseline_stdio_hardening(self):
+        from fpl_bench.replay import MAX_JSON_BYTES
+        from fpl_gym.baseline import hold_policy
+        env, obs, info = self.new_demo()
+        key = info["observation_sha256"]
+        valid_bundle = {"schema": "fpl-policy-inputs/v1", "manifest_sha256": "synthetic", "observations": {key: obs}}
+        proc = subprocess.run(
+            [sys.executable, "-m", "fpl_gym.baseline"],
+            input=json.dumps(valid_bundle).encode("utf-8"),
+            capture_output=True,
+            check=True,
+        )
+        out = json.loads(proc.stdout.decode("utf-8"))
+        self.assertEqual(out, {"schema": "fpl-policies/v1", "policies": {"hold442": {key: hold_policy(obs)}}})
+        # Reject oversized, duplicate keys, nonfinite, extra bundle keys, digest mismatch.
+        bad_payloads = [
+            b" " * (MAX_JSON_BYTES + 1),
+            b'{"schema":"fpl-policy-inputs/v1","schema":"fpl-policy-inputs/v1","manifest_sha256":"x","observations":{}}',
+            b'{"schema":"fpl-policy-inputs/v1","manifest_sha256":"x","observations":{},"extra":NaN}',
+            json.dumps({**valid_bundle, "outcomes": {}}).encode("utf-8"),
+            json.dumps({"schema": "fpl-policy-inputs/v1", "observations": {key: obs}}).encode("utf-8"),
+            json.dumps({"schema": "fpl-policy-inputs/v1", "manifest_sha256": "x", "observations": {"0" * 64: obs}}).encode("utf-8"),
+        ]
+        for idx, payload in enumerate(bad_payloads):
+            with self.subTest(bad_case=idx):
+                proc = subprocess.run([sys.executable, "-m", "fpl_gym.baseline"], input=payload, capture_output=True)
+                self.assertNotEqual(proc.returncode, 0)
 
 if __name__ == "__main__": unittest.main()

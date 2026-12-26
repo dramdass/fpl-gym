@@ -10,6 +10,20 @@ from .environment import FplGym
 POLICIES = ('hold', 'captain', 'transfer', 'unaffordable')
 
 
+def _is_bool_like(value):
+    if isinstance(value, bool):
+        return True
+    dtype = getattr(value, 'dtype', None)
+    if getattr(dtype, 'kind', None) == 'b':
+        return True
+    if hasattr(value, 'item') and getattr(value, 'ndim', 0) == 0:
+        try:
+            return isinstance(value.item(), bool)
+        except (TypeError, ValueError):
+            return False
+    return False
+
+
 class DemoEnv(gym.Env):
     """A replayable public toy, not the full lineup/action or blind evaluation API.
 
@@ -27,17 +41,17 @@ class DemoEnv(gym.Env):
         self._core = None
 
     def _encode(self, observation):
-        text = json.dumps(observation, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
+        text = json.dumps(observation, sort_keys=True, separators=(',', ':'), ensure_ascii=True, allow_nan=False)
         if not self.observation_space.contains(text):
             raise ValueError('predeadline observation outside adapter text space')
         return text
 
     def reset(self, *, seed=None, options=None):
-        if isinstance(seed, bool) or (hasattr(seed, 'item') and isinstance(seed.item(), bool)):
+        if _is_bool_like(seed):
             raise ValueError('seed must be a nonnegative integer')
-        super().reset(seed=seed)
-        if options:
+        if options is not None and not (type(options) is dict and not options):
             raise ValueError('demo adapter has no reset options')
+        super().reset(seed=seed)
         # Gymnasium expects repeatable resets, including abandoned episodes.
         # Only this public demo creates a fresh core for each reset; the core
         # evaluator itself still forbids repeat or abandoned decisions.
@@ -51,6 +65,8 @@ class DemoEnv(gym.Env):
     def step(self, action):
         if self._core is None:
             raise RuntimeError('reset required before action')
+        if _is_bool_like(action):
+            raise ValueError('action must not be a boolean')
         if not self.action_space.contains(action):
             raise ValueError('action outside Discrete(4)')
         observation, reward, terminated, truncated, info = self._core.step(

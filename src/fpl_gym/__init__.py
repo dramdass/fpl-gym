@@ -2,5 +2,5 @@
 from .dataset import Dataset
 from .environment import FplGym, EpisodeExhausted, ACTION_SCHEMA
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 __all__ = ["Dataset", "FplGym", "EpisodeExhausted", "ACTION_SCHEMA"]

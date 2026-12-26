@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import re
 import stat
-from fpl_bench.replay import MAX_JSON_BYTES, action_from, digest, parse_visible, read, require
+from fpl_bench.replay import MAX_JSON_BYTES, action_from, digest, parse_visible, require
 from fpl_bench.verifier import evaluate_receipt
 
 try:
@@ -15,7 +15,7 @@ try:
 except ImportError:
     _validate_outcome = None
 
-BENCH_COMMIT = "3067b132c2a5681d498f04e6fe8cfa71f2eb1d78"
+BENCH_COMMIT = "a0c9e8490273ffaff0568e86b155a4bebc3f0155"
 DATA_ROOT = Path(__file__).with_name("data")
 SPLITS = ("demo", "train", "evaluation")
 DEMO_POLICIES = ("hold", "captain", "transfer", "unaffordable")
@@ -111,7 +111,7 @@ class Dataset:
     """
     def __init__(self, root: Path | None = None):
         root = Path(root) if root is not None else DATA_ROOT
-        lock = read(root / "fixture-lock.json")
+        lock = _parse_json_bytes(_read_regular_bytes(root, ("fixture-lock.json",)))
         require(isinstance(lock, dict) and set(lock) == {"schema", "bench_commit", "sha256"} and lock["schema"] == "fpl-gym-fixtures/v1" and lock["bench_commit"] == BENCH_COMMIT, "fixture lock mismatch")
         files = lock["sha256"]
         require(type(files) is dict and files, "missing fixture digests")
@@ -123,7 +123,7 @@ class Dataset:
             raw = _read_regular_bytes(root, parts)
             require(sha256(raw).hexdigest() == expected, "fixture byte digest mismatch")
             locked_bytes[name] = raw
-        for required_file in ("visible/manifest.json", "verifier/manifest.json", "demo-actions.json"):
+        for required_file in ("visible/manifest.json", "verifier/manifest.json", "demo-actions.json", "split-manifest.json"):
             require(required_file in locked_bytes, "fixture lock missing required file")
         visible = _parse_json_bytes(locked_bytes["visible/manifest.json"])
         require(isinstance(visible, dict) and set(visible) == {"schema", "inputs"} and visible["schema"] == "fpl-suite-visible/v1" and isinstance(visible["inputs"], list) and 1 <= len(visible["inputs"]) <= 256, "invalid visible manifest")
@@ -144,7 +144,7 @@ class Dataset:
             require(key not in eligible, "duplicate visible digest")
             eligible[key] = (doc, rules, state, players)
         oracle = _parse_json_bytes(locked_bytes["verifier/manifest.json"])
-        split = read(root / "split-manifest.json")
+        split = _parse_json_bytes(locked_bytes["split-manifest.json"])
         require(isinstance(split, dict) and set(split) == {"schema", "synthetic", "bench_commit", "visible_manifest_sha256", "oracle_manifest_sha256", "splits"} and split["schema"] == "fpl-gym-split/v1" and split["synthetic"] is True and split["bench_commit"] == BENCH_COMMIT, "split schema/provenance mismatch")
         require(split["visible_manifest_sha256"] == digest(visible) and split["oracle_manifest_sha256"] == digest(oracle), "split manifest ancestry mismatch")
         groups = split["splits"]
