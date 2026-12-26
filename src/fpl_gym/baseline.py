@@ -1,10 +1,13 @@
 """Transparent, predeadline-only baseline (not an optimized strategy)."""
+from collections import Counter
 from hashlib import sha256
 import json
 import math
 import sys
 
 MAX_JSON_BYTES = 2 * 1024 * 1024
+MAX_PLAYERS = 1000
+SQUAD_QUOTAS = {"GK": 2, "DEF": 5, "MID": 5, "FWD": 3}
 
 
 def _digest(value):
@@ -64,6 +67,8 @@ def hold_policy(observation):
     state = observation.get("state")
     if not isinstance(raw_players, list) or not isinstance(state, dict) or not isinstance(state.get("squad"), list):
         raise ValueError("invalid observation structure")
+    if not (15 <= len(raw_players) <= MAX_PLAYERS):
+        raise ValueError("invalid player list size")
     players = {}
     for p in raw_players:
         if not isinstance(p, dict) or type(p.get("id")) is not str or not p["id"] or p["id"] in players:
@@ -72,13 +77,17 @@ def hold_policy(observation):
             raise ValueError("invalid player position")
         players[p["id"]] = p
     raw_squad = state["squad"]
+    if len(raw_squad) != 15:
+        raise ValueError("baseline requires a 15-player squad")
     squad_ids = []
     for h in raw_squad:
         if not isinstance(h, dict) or type(h.get("id")) is not str or h["id"] not in players:
             raise ValueError("invalid squad holding")
         squad_ids.append(h["id"])
-    if len(set(squad_ids)) != len(squad_ids):
+    if len(set(squad_ids)) != 15:
         raise ValueError("duplicate squad player")
+    if Counter(players[pid]["pos"] for pid in squad_ids) != SQUAD_QUOTAS:
+        raise ValueError("baseline requires exact 2-5-5-3 squad quotas")
     owned = sorted(squad_ids)
     counts = {"GK": 1, "DEF": 4, "MID": 4, "FWD": 2}
     starters = []

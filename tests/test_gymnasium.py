@@ -72,3 +72,26 @@ class TestGymnasium(unittest.TestCase):
                     env.reset(seed=999, options=bad_options)
                 self.assertEqual(env.np_random.bit_generator.state, state_before)
         env.close()
+
+    def test_wave3_invalid_seeds_rejected_without_mutating_rng_or_core_and_atomic_swap(self):
+        import numpy as np
+        from unittest.mock import patch
+        from fpl_gym.gymnasium_adapter import DemoEnv
+        env = DemoEnv()
+        env.reset(seed=np.int64(2))
+        core_before = env._core
+        state_before = env.np_random.bit_generator.state
+        for bad_seed in (-1, np.int64(-5), 1.5, np.float64(2.0), "2", [2], True, False, np.bool_(True)):
+            with self.subTest(bad_seed=bad_seed):
+                with self.assertRaises(ValueError):
+                    env.reset(seed=bad_seed)
+                self.assertIs(env._core, core_before)
+                self.assertEqual(env.np_random.bit_generator.state, state_before)
+        # Failure during _encode must keep existing self._core open and usable.
+        with patch.object(env, "_encode", side_effect=ValueError("encode boom")):
+            with self.assertRaisesRegex(ValueError, "encode boom"):
+                env.reset(seed=3)
+        self.assertIs(env._core, core_before)
+        _, reward, terminated, _, _ = env.step(0)
+        self.assertEqual((reward, terminated), (32.0, True))
+        env.close()

@@ -1,6 +1,6 @@
 [project]
 name = "fpl-gym"
-version = "0.1.3"
+version = "0.1.4"
 description = "Thin contextual fantasy-football decision episodes over pinned FPL Bench"
 license = "MIT"
 readme = "README.md"

@@ -432,4 +432,70 @@ class GymTests(unittest.TestCase):
                 proc = subprocess.run([sys.executable, "-m", "fpl_gym.baseline"], input=payload, capture_output=True)
                 self.assertNotEqual(proc.returncode, 0)
 
+    def test_wave3_dataset_aggregate_file_count_and_total_byte_caps(self):
+        from unittest.mock import patch
+        import fpl_gym.dataset as ds_mod
+        # Entry-count cap (> MAX_LOCK_FILES rejected before reading files).
+        with TemporaryDirectory() as tmp:
+            target = Path(tmp) / "data"
+            shutil.copytree(DATA_ROOT, target)
+            lock_path = target / "fixture-lock.json"
+            lock = read(lock_path)
+            for i in range(ds_mod.MAX_LOCK_FILES + 1):
+                lock["sha256"][f"extra/f{i}.json"] = "0" * 64
+            lock_path.write_text(json.dumps(lock))
+            with self.assertRaisesRegex(ValueError, "excessive"):
+                Dataset(target)
+        # Aggregate total-byte cap (> MAX_LOCK_TOTAL_BYTES rejected inside loading loop).
+        with patch.object(ds_mod, "MAX_LOCK_TOTAL_BYTES", 1024):
+            with self.assertRaisesRegex(ValueError, "total byte limit"):
+                Dataset(DATA_ROOT)
+
+    def test_wave3_export_episode_trace_permissions_and_dir_fd_rename(self):
+        import os, stat
+        from unittest.mock import patch
+        env, _, _ = self.new_demo()
+        env.step(self.actions["hold"])
+        seen_renames = []
+        real_rename = os.rename
+        def spy_rename(src, dst, *, src_dir_fd=None, dst_dir_fd=None):
+            seen_renames.append((src, dst, src_dir_fd is not None, dst_dir_fd is not None))
+            return real_rename(src, dst, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp) / "exported"
+            with patch("fpl_gym.environment.os.rename", side_effect=spy_rename):
+                env.export_episode(out)
+            self.assertEqual(len(seen_renames), 4)
+            self.assertTrue(all(has_src and has_dst for _, _, has_src, has_dst in seen_renames))
+            for name in ("observation.json", "candidate.json", "report.json", "trace.json"):
+                self.assertEqual(stat.S_IMODE((out / name).stat().st_mode), 0o600, name)
+
+    def test_wave3_baseline_hold_policy_squad_validation_and_player_cap(self):
+        from copy import deepcopy
+        from fpl_gym.baseline import hold_policy
+        env, obs, _ = self.new_demo()
+        # Valid 15-player 2-5-5-3 squad works.
+        self.assertEqual(len(hold_policy(obs)["starters"]), 11)
+        # > 1000 players rejected.
+        too_many = deepcopy(obs)
+        too_many["players"] = [*too_many["players"], *[{"id": f"x{i}", "club": "c", "pos": "MID", "price": 50} for i in range(1001)]]
+        with self.assertRaises(ValueError):
+            hold_policy(too_many)
+        # != 15 squad players rejected (e.g. 14 or 16).
+        short_squad = deepcopy(obs)
+        short_squad["state"]["squad"].pop()
+        with self.assertRaises(ValueError):
+            hold_policy(short_squad)
+        long_squad = deepcopy(obs)
+        long_squad["state"]["squad"].append({"id": "p16", "purchase": 55})
+        with self.assertRaises(ValueError):
+            hold_policy(long_squad)
+        # Wrong position quotas (15 players but 1 GK / 6 DEF instead of 2 GK / 5 DEF) rejected.
+        bad_quota = deepcopy(obs)
+        for p in bad_quota["players"]:
+            if p["id"] == "p02":
+                p["pos"] = "DEF"
+        with self.assertRaises(ValueError):
+            hold_policy(bad_quota)
+
 if __name__ == "__main__": unittest.main()

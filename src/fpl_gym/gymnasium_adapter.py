@@ -4,6 +4,7 @@ import string
 from copy import deepcopy
 import gymnasium as gym
 from gymnasium import spaces
+import numpy as np
 from .dataset import Dataset
 from .environment import FplGym
 
@@ -47,20 +48,32 @@ class DemoEnv(gym.Env):
         return text
 
     def reset(self, *, seed=None, options=None):
-        if _is_bool_like(seed):
+        if seed is not None and (
+            _is_bool_like(seed)
+            or not isinstance(seed, (int, np.integer))
+            or int(seed) < 0
+        ):
             raise ValueError('seed must be a nonnegative integer')
         if options is not None and not (type(options) is dict and not options):
             raise ValueError('demo adapter has no reset options')
-        super().reset(seed=seed)
+        seed_int = None if seed is None else int(seed)
+        super().reset(seed=seed_int)
         # Gymnasium expects repeatable resets, including abandoned episodes.
         # Only this public demo creates a fresh core for each reset; the core
         # evaluator itself still forbids repeat or abandoned decisions.
-        if self._core is not None:
-            self._core.close()
-        self._core = FplGym(self._dataset, split='demo')
-        episode_seed = int(seed) if seed is not None else int(self.np_random.integers(0, 2**63))
-        observation, info = self._core.reset(seed=episode_seed)
-        return self._encode(observation), info
+        new_core = FplGym(self._dataset, split='demo')
+        try:
+            episode_seed = seed_int if seed_int is not None else int(self.np_random.integers(0, 2**63))
+            observation, info = new_core.reset(seed=episode_seed)
+            encoded = self._encode(observation)
+        except BaseException:
+            new_core.close()
+            raise
+        old_core = self._core
+        self._core = new_core
+        if old_core is not None:
+            old_core.close()
+        return encoded, info
 
     def step(self, action):
         if self._core is None:

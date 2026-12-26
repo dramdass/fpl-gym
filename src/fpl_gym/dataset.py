@@ -19,6 +19,8 @@ BENCH_COMMIT = "a0c9e8490273ffaff0568e86b155a4bebc3f0155"
 DATA_ROOT = Path(__file__).with_name("data")
 SPLITS = ("demo", "train", "evaluation")
 DEMO_POLICIES = ("hold", "captain", "transfer", "unaffordable")
+MAX_LOCK_FILES = 2500
+MAX_LOCK_TOTAL_BYTES = 64 * 1024 * 1024
 
 
 def _read_regular_bytes(root: Path, parts: tuple[str, ...]) -> bytes:
@@ -114,13 +116,16 @@ class Dataset:
         lock = _parse_json_bytes(_read_regular_bytes(root, ("fixture-lock.json",)))
         require(isinstance(lock, dict) and set(lock) == {"schema", "bench_commit", "sha256"} and lock["schema"] == "fpl-gym-fixtures/v1" and lock["bench_commit"] == BENCH_COMMIT, "fixture lock mismatch")
         files = lock["sha256"]
-        require(type(files) is dict and files, "missing fixture digests")
+        require(type(files) is dict and 1 <= len(files) <= MAX_LOCK_FILES, "missing or excessive fixture digests")
         locked_bytes = {}
+        total_bytes = 0
         for name, expected in files.items():
             require(isinstance(name, str) and isinstance(expected, str) and re.fullmatch(r"[a-f0-9]{64}", expected), "invalid fixture digest entry")
             parts = tuple(name.split("/"))
             require(bool(parts) and all(p and p not in (".", "..") and "\\" not in p for p in parts), "fixture path escapes dataset")
             raw = _read_regular_bytes(root, parts)
+            total_bytes += len(raw)
+            require(total_bytes <= MAX_LOCK_TOTAL_BYTES, "fixture dataset exceeds total byte limit")
             require(sha256(raw).hexdigest() == expected, "fixture byte digest mismatch")
             locked_bytes[name] = raw
         for required_file in ("visible/manifest.json", "verifier/manifest.json", "demo-actions.json", "split-manifest.json"):

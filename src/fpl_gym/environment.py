@@ -226,40 +226,54 @@ class FplGym:
         # Claim destination atomically before populating; POSIX mkdir fails
         # on existing files, directories (even empty), and symlinks.
         root.mkdir(mode=0o700, exist_ok=False)
+        dir_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
         visible, candidate, report = self._last
         bench_parent = str(Path(fpl_bench.__file__).resolve().parent.parent)
+        root_fd = None
         try:
+            root_fd = os.open(root, dir_flags)
             with TemporaryDirectory(prefix=".fpl-gym-export-", dir=root.parent) as tmp:
                 stage = Path(tmp) / "episode"
                 work = Path(tmp) / "work"
                 stage.mkdir(mode=0o700)
                 work.mkdir(mode=0o700)
-                _write(stage / "observation.json", visible)
-                _write(stage / "candidate.json", candidate)
-                _write(stage / "report.json", report)
-                env = {
-                    "PATH": "/usr/bin:/bin",
-                    "HOME": str(work),
-                    "TMPDIR": str(work),
-                    "LANG": "C.UTF-8",
-                    "PYTHONNOUSERSITE": "1",
-                    "PYTHONPATH": bench_parent,
-                }
-                subprocess.run(
-                    [sys.executable, "-m", "fpl_bench", "trace", str(stage / "observation.json"), str(stage / "candidate.json"), str(stage / "trace.json")],
-                    cwd=str(work),
-                    env=env,
-                    timeout=30,
-                    check=True,
-                )
-                trace = read(stage / "trace.json")
-                require(trace["extra"]["visible_sha256"] == digest(visible) and trace["extra"]["candidate_sha256"] == digest(candidate) and report["candidates_sha256"] == digest(candidate), "trace/report ancestry mismatch")
-                require(not root.is_symlink(), "export directory replaced by symlink")
-                for name in ("observation.json", "candidate.json", "report.json", "trace.json"):
-                    (stage / name).rename(root / name)
+                stage_fd = os.open(stage, dir_flags)
+                try:
+                    _write(stage / "observation.json", visible)
+                    _write(stage / "candidate.json", candidate)
+                    _write(stage / "report.json", report)
+                    env = {
+                        "PATH": "/usr/bin:/bin",
+                        "HOME": str(work),
+                        "TMPDIR": str(work),
+                        "LANG": "C.UTF-8",
+                        "PYTHONNOUSERSITE": "1",
+                        "PYTHONPATH": bench_parent,
+                    }
+                    subprocess.run(
+                        [sys.executable, "-m", "fpl_bench", "trace", str(stage / "observation.json"), str(stage / "candidate.json"), str(stage / "trace.json")],
+                        cwd=str(work),
+                        env=env,
+                        timeout=30,
+                        check=True,
+                    )
+                    os.chmod(stage / "trace.json", 0o600)
+                    trace = read(stage / "trace.json")
+                    require(trace["extra"]["visible_sha256"] == digest(visible) and trace["extra"]["candidate_sha256"] == digest(candidate) and report["candidates_sha256"] == digest(candidate), "trace/report ancestry mismatch")
+                    for name in ("observation.json", "candidate.json", "report.json", "trace.json"):
+                        os.rename(name, name, src_dir_fd=stage_fd, dst_dir_fd=root_fd)
+                finally:
+                    os.close(stage_fd)
         except BaseException:
-            shutil.rmtree(root, ignore_errors=True)
+            if not root.is_symlink():
+                shutil.rmtree(root, ignore_errors=True)
             raise
+        finally:
+            if root_fd is not None:
+                try:
+                    os.close(root_fd)
+                except OSError:
+                    pass
         return {"observation_sha256": digest(visible), "candidate_sha256": digest(candidate), "report_sha256": digest(report), "trajectory_id": trace["trajectory_id"]}
 
     def close(self):
