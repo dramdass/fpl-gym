@@ -24,3 +24,13 @@ allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/fpl_gym"]
+
+[tool.uv]
+build-constraint-dependencies = [
+    "hatchling==1.27.0",
+    "packaging==26.4",
+    "pathspec==1.1.1",
+    "pluggy==1.7.0",
+    "trove-classifiers==2026.9.21.13",
+    "editables==0.6",
+]
