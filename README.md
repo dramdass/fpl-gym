@@ -91,4 +91,4 @@ Comparing model policies requires matching information cutoff, observation IDs, 
 - Real data needs lawful acquisition/redistribution permission and independently validated historical provenance, rule changes, fixtures including blank/double weeks, and chronology/split gates. Do not train/evaluate on postdeadline data. Nothing is downloaded from, or written to, a real account.
 - A serious training/evaluation corpus requires many deduplicated, time-grouped samples, external oracle custody, baseline and ablation reporting, cost/latency and uncertainty. The tiny public fixture regression split is not a blind or statistical generalization test.
 
-MIT-licensed original code; upstream fixture license is included alongside the source provenance. No private agent repository or account data is part of this project.
+Apache-2.0-licensed original code; upstream fixture license is included alongside the source provenance. No private agent repository or account data is part of this project.

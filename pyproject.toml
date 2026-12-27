@@ -2,7 +2,7 @@
 name = "fpl-gym"
 version = "0.1.5"
 description = "Thin contextual fantasy-football decision episodes over pinned FPL Bench"
-license = "MIT"
+license = "Apache-2.0"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = ["fpl-bench @ git+https://github.com/dramdass/fpl-bench.git@8454d5cfd6b4cf00637fb88be7d08fbdf5a812ba"]
