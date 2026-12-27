@@ -232,7 +232,8 @@ class FplGym:
         root_fd = None
         try:
             root_fd = os.open(root, dir_flags)
-            with TemporaryDirectory(prefix=".fpl-gym-export-", dir=root.parent) as tmp:
+            parent = root.parent.resolve()
+            with TemporaryDirectory(prefix=".fpl-gym-export-", dir=parent) as tmp:
                 stage = Path(tmp) / "episode"
                 work = Path(tmp) / "work"
                 stage.mkdir(mode=0o700)
@@ -251,7 +252,7 @@ class FplGym:
                         "PYTHONPATH": bench_parent,
                     }
                     subprocess.run(
-                        [sys.executable, "-m", "fpl_bench", "trace", str(stage / "observation.json"), str(stage / "candidate.json"), str(stage / "trace.json")],
+                        [sys.executable, "-m", "fpl_bench", "trace", "--", str(stage / "observation.json"), str(stage / "candidate.json"), str(stage / "trace.json")],
                         cwd=str(work),
                         env=env,
                         timeout=30,

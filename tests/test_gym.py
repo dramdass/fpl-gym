@@ -498,4 +498,42 @@ class GymTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             hold_policy(bad_quota)
 
+    def test_export_episode_allows_dash_prefixed_relative_path(self):
+        import os
+        from unittest.mock import patch
+
+        env, obs, _ = self.new_demo()
+        env.step(self.actions["transfer"])
+        seen_cmds = []
+        real_run = subprocess.run
+
+        def spy_run(cmd, *args, **kwargs):
+            seen_cmds.append(list(cmd))
+            return real_run(cmd, *args, **kwargs)
+
+        with TemporaryDirectory() as tmp:
+            old_cwd = os.getcwd()
+            try:
+                os.chdir(tmp)
+                for rel in ("-dash-parent/episode", "-dash-episode"):
+                    with self.subTest(rel=rel):
+                        seen_cmds.clear()
+                        with patch("fpl_gym.environment.subprocess.run", side_effect=spy_run):
+                            link = env.export_episode(rel)
+                        self.assertEqual(len(seen_cmds), 1)
+                        cmd = seen_cmds[0]
+                        self.assertEqual(cmd[:4], [sys.executable, "-m", "fpl_bench", "trace"])
+                        self.assertEqual(cmd[4], "--")
+                        for arg in cmd[5:]:
+                            self.assertTrue(Path(arg).is_absolute(), arg)
+                        out = Path(tmp) / rel
+                        self.assertEqual(link["observation_sha256"], digest(obs))
+                        self.assertEqual(read(out / "report.json")["results"]["policy"]["net"], 46)
+                        self.assertEqual(
+                            sorted(p.name for p in out.iterdir()),
+                            ["candidate.json", "observation.json", "report.json", "trace.json"],
+                        )
+            finally:
+                os.chdir(old_cwd)
+
 if __name__ == "__main__": unittest.main()
